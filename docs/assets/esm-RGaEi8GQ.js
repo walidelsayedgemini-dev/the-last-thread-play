@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-Na23W4im.js","./dist-Dbsa-a2G.js"])))=>i.map(i=>d[i]);
+import{Mt as e}from"./index-BKbqaIvp.js";import{n as t}from"./dist-Dbsa-a2G.js";var n=t(`App`,{web:()=>e(()=>import(`./web-Na23W4im.js`).then(e=>new e.AppWeb),__vite__mapDeps([0,1]),import.meta.url)});export{n as App};

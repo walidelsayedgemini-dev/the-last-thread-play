@@ -1,0 +1,73 @@
+diff --git a/public/sw.js b/public/sw.js
+index 1d85f3b..8ea075a 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,6 +1,8 @@
+-const CACHE_NAME = 'ltt-cache-v4'
+-const OFFLINE_PACK_PREFIX = 'ltt-offline-pack-v1-'
+-const STAGING_PREFIX = 'ltt-offline-stage-v1-'
++// Protect sibling GitHub Pages games sharing this origin. Older builds preserve pack-prefixed cache names.
++const SITE_PREFIX = 'ltt-offline-pack-v1-@the-last-thread-play:'
++const CACHE_NAME = SITE_PREFIX + 'runtime-v4'
++const OFFLINE_PACK_PREFIX = SITE_PREFIX + 'case-v1-'
++const STAGING_PREFIX = SITE_PREFIX + 'staging-v1-'
+ // Runtime cache: scene art, voice clips (including audio/voice/), music and fonts enter when requested.
+ const ASSET_CACHE = /\/(?:assets\/[^/]+-[A-Za-z0-9_-]{6,}\.[^/]+|audio\/(?:voice\/)?[^/]+\.(?:mp3|ogg|wav)|fonts\/[^/]+\.woff2)$/
+ const SCRIPT_ASSET = /\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.js$/i
+@@ -189,7 +191,7 @@ self.addEventListener('install', event => {
+ 
+ self.addEventListener('activate', event => {
+   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
+-    key !== CACHE_NAME && !key.startsWith(OFFLINE_PACK_PREFIX),
++    key.startsWith(SITE_PREFIX) && key !== CACHE_NAME && !key.startsWith(OFFLINE_PACK_PREFIX),
+   ).map(key => caches.delete(key)))).then(() => self.clients.claim()))
+ })
+ 
+diff --git a/src/services/storage.ts b/src/services/storage.ts
+index a4b9f18..f23c848 100644
+--- a/src/services/storage.ts
++++ b/src/services/storage.ts
+@@ -25,6 +25,7 @@ export class MemoryStorage implements StorageAdapter {
+  * `localStorage` with graceful degradation. After the first failed operation (quota full, private mode)
+  * the adapter switches to memory for good, so reads never return stale data behind a newer save.
+  */
++const SITE_KEY = 'the-last-thread-play:'
+ export class LocalStorageAdapter implements StorageAdapter {
+   private readonly fallback = new MemoryStorage()
+   private degraded = false
+@@ -36,7 +37,7 @@ export class LocalStorageAdapter implements StorageAdapter {
+   get(key: string): string | null {
+     if (this.degraded) return this.fallback.get(key)
+     try {
+-      return localStorage.getItem(key)
++      return localStorage.getItem(SITE_KEY + key)
+     } catch {
+       this.degrade()
+       return this.fallback.get(key)
+@@ -45,7 +46,7 @@ export class LocalStorageAdapter implements StorageAdapter {
+   set(key: string, value: string): void {
+     if (!this.degraded) {
+       try {
+-        localStorage.setItem(key, value)
++        localStorage.setItem(SITE_KEY + key, value)
+         return
+       } catch {
+         this.degrade()
+@@ -57,7 +58,7 @@ export class LocalStorageAdapter implements StorageAdapter {
+     this.fallback.remove(key)
+     if (this.degraded) return
+     try {
+-      localStorage.removeItem(key)
++      localStorage.removeItem(SITE_KEY + key)
+     } catch {
+       this.degrade()
+       this.fallback.remove(key)
+@@ -69,7 +70,7 @@ export class LocalStorageAdapter implements StorageAdapter {
+     try {
+       for (let i = 0; i < localStorage.length; i++) {
+         const k = localStorage.key(i)
+-        if (k) this.fallback.set(k, localStorage.getItem(k) ?? '')
++        if (k?.startsWith(SITE_KEY)) this.fallback.set(k.slice(SITE_KEY.length), localStorage.getItem(k) ?? '')
+       }
+     } catch {
+       // unreadable as well: start empty
